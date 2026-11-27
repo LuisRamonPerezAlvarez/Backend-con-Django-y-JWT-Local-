@@ -2,6 +2,7 @@
 Django settings for CampusTrack project.
 """
 
+import os
 from pathlib import Path
 from datetime import timedelta
 
@@ -9,12 +10,22 @@ from datetime import timedelta
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-2w6=5-8q9!*!1y_*zf4qi9xt_1pna+#39e)d+711yep%9axhpo'
+SECRET_KEY = os.environ.get(
+    'SECRET_KEY',
+    'django-insecure-2w6=5-8q9!*!1y_*zf4qi9xt_1pna+#39e)d+711yep%9axhpo'
+)
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = os.environ.get('DEBUG', 'True').lower() in ('true', '1', 't', 'yes')
 
-ALLOWED_HOSTS = ['127.0.0.1', 'localhost', 'testserver']
+ALLOWED_HOSTS = [
+    host.strip()
+    for host in os.environ.get(
+        'ALLOWED_HOSTS',
+        '127.0.0.1,localhost,testserver,backend,0.0.0.0'
+    ).split(',')
+    if host.strip()
+]
 
 # Application definition
 BASE_APPS = [
@@ -71,12 +82,27 @@ WSGI_APPLICATION = 'config.wsgi.application'
 
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+DB_ENGINE = os.environ.get('DB_ENGINE', '')
+DB_NAME = os.environ.get('MYSQL_DATABASE', '')
+
+if DB_ENGINE == 'django.db.backends.mysql' or DB_NAME:
+    DATABASES = {
+        'default': {
+            'ENGINE': DB_ENGINE or 'django.db.backends.mysql',
+            'NAME': DB_NAME,
+            'USER': os.environ.get('MYSQL_USER', 'root'),
+            'PASSWORD': os.environ.get('MYSQL_PASSWORD', ''),
+            'HOST': os.environ.get('DB_HOST', 'db'),
+            'PORT': os.environ.get('DB_PORT', '3306'),
+        }
     }
-}
+else:
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': BASE_DIR / 'db.sqlite3',
+        }
+    }
 
 # Modelo de Usuario Personalizado
 AUTH_USER_MODEL = 'users.User'
